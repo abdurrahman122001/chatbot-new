@@ -316,7 +316,31 @@ export default function ChatWidget({ apiUrl = DEFAULT_API_URL, apiKey = DEFAULT_
     language: "AZ",
   });
   const [agent, setAgent] = useState({ name: "", avatarUrl: null });
-  const [currentPage, setCurrentPage] = useState(window.location.href);
+  const getInitialUrl = () => {
+    // 1. Try URL parameter (passed by embed script)
+    const params = new URLSearchParams(window.location.search);
+    const parentUrl = params.get("parentUrl");
+    if (parentUrl) return parentUrl;
+
+    // 2. Try same-origin window.top access
+    try {
+      if (window.top && window.top.location.href) {
+        return window.top.location.href;
+      }
+    } catch (e) {
+      // Cross-origin, can't access window.top
+    }
+
+    // 3. Fallback to referrer
+    if (window.self !== window.top && document.referrer && document.referrer.startsWith('http')) {
+      return document.referrer;
+    }
+
+    // 4. Absolute fallback
+    return window.location.href;
+  };
+
+  const [currentPage, setCurrentPage] = useState(getInitialUrl());
   const t = tFn(appearance.language);
 
   const fileInputRef = useRef(null);
@@ -328,32 +352,12 @@ export default function ChatWidget({ apiUrl = DEFAULT_API_URL, apiKey = DEFAULT_
   const typingTimeoutRef = useRef(null);
   const localTypingRef = useRef(null);
 
-  // Track page changes
+  // Track page changes (updated via getInitialUrl and chatbot:url-change message)
   useEffect(() => {
-    const handlePageChange = () => {
-      const newUrl = window.location.href;
-      if (newUrl !== currentPage) {
-        setCurrentPage(newUrl);
-        // Send page update to backend if session exists
-        if (session?.visitorToken && session?.siteId) {
-          sendPageUpdate(newUrl);
-        }
-      }
-    };
-
-    // Listen for URL changes
-    window.addEventListener('popstate', handlePageChange);
-    
-    // Also check periodically for SPA navigation
-    const interval = setInterval(() => {
-      handlePageChange();
-    }, 2000);
-
-    return () => {
-      window.removeEventListener('popstate', handlePageChange);
-      clearInterval(interval);
-    };
-  }, [currentPage, session]);
+    if (session?.visitorToken && session?.siteId && currentPage) {
+      sendPageUpdate(currentPage);
+    }
+  }, [currentPage, session?.visitorToken, session?.siteId]);
 
   const sendPageUpdate = async (url) => {
     try {
@@ -403,6 +407,8 @@ export default function ChatWidget({ apiUrl = DEFAULT_API_URL, apiKey = DEFAULT_
         }
       } else if (data.type === "chatbot:close") {
         setOpen(false);
+      } else if (data.type === "chatbot:url-change" && data.url) {
+        setCurrentPage(data.url);
       }
     }
     window.addEventListener("message", onMsg);
@@ -463,7 +469,7 @@ export default function ChatWidget({ apiUrl = DEFAULT_API_URL, apiKey = DEFAULT_
       const body = {
         apiKey,
         visitorToken: stored || undefined,
-        currentUrl: window.location.href,
+        currentUrl: currentPage,
         referrer: document.referrer || null,
         language: navigator.language,
         metadata: {

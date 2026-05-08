@@ -317,7 +317,7 @@ export default function DashboardPage({ onNavigate, onOpenConversation, initialS
     apiUrl: "${(import.meta.env.VITE_API_URL || "http://localhost:4001")}"
   };
 </script>
-<script src="${(import.meta.env.VITE_API_URL || "http://localhost:4001")}/widget-embed.js" async></script>`}
+<script src="${(import.meta.env.VITE_WIDGET_URL || import.meta.env.VITE_API_URL || "http://localhost:4001")}/widget-embed.js" async></script>`}
               </pre>
             </div>
           )}

@@ -52,7 +52,7 @@ app.use(
       if (normalizedOrigin === frontendOrigin || widgetOrigins.includes(normalizedOrigin)) {
         return cb(null, true);
       }
-      
+
       console.error(`[CORS] Blocked request from: ${origin}. Allowed: ${frontendOrigin}, ${widgetOrigins.join(", ")}`);
       cb(new Error("CORS blocked"));
     },
