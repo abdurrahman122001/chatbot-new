@@ -141,20 +141,19 @@
     <!-- Chatbot widget embed -->
     <script>
       (function () {
-        // URL-dən və ya default-dan apiKey al
+        // Get apiKey from URL or prompt (do not persist in localStorage)
         var urlParams = new URLSearchParams(window.location.search);
-        var apiKey = urlParams.get("apiKey") || localStorage.getItem("demo_apiKey") || "demo_bg3oomk6";
-        var apiUrl = urlParams.get("apiUrl") || (window.location.hostname === "localhost" ? "http://localhost:8081" : "https://api.chatmesaj.cc");
+        var apiKey = urlParams.get("apiKey");
+        var apiUrl = urlParams.get("apiUrl") || (window.location.hostname === "localhost" ? "http://localhost:4001" : "https://api.chatmesaj.cc");
 
         if (!apiKey) {
-          var k = prompt("Chatbot API key daxil edin (seed script-dən çıxan apiKey-i yapışdırın):");
-          if (k) { localStorage.setItem("demo_apiKey", k); apiKey = k; }
-          else { return; }
+          apiKey = prompt("Chatbot API key daxil edin (Site API Key):");
+          if (!apiKey) return;
         }
 
         var widgetFrameUrl = (window.location.origin.includes("localhost")
-          ? "http://localhost:5173/embed.html"
-          : window.location.origin + "/embed.html") +
+          ? window.location.origin + "/embed.html"
+          : "https://chatmesaj.cc/embed.html") +
           "?apiKey=" + encodeURIComponent(apiKey) +
           "&apiUrl=" + encodeURIComponent(apiUrl);
 
